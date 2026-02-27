@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Absensi Sekolah</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #4facfe, #00f2fe);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+}
+
+.container {
+  background: white;
+  padding: 25px;
+  border-radius: 15px;
+  width: 320px;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+h2 {
+  margin-bottom: 15px;
+}
+
+button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #4CAF50;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #45a049;
+}
+
+#status {
+  margin-top: 15px;
+  font-size: 16px;
+}
+
+.info {
+  font-size: 13px;
+  color: #555;
+  margin-top: 10px;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+  <h2>📍 Absensi Sekolah</h2>
+  <button onclick="absen()">Absen Sekarang</button>
+
+  <p id="status">Klik tombol untuk absen</p>
+
+  <div class="info">
+    <p id="detail"></p>
+  </div>
+</div>
+
+<script>
+
+// ==============================
+// 🔹 KONFIGURASI SEKOLAH
+// ==============================
+const schoolLat = -7.425899;
+const schoolLng = 111.008425;
+const radius = 250; // meter (boleh ubah)
+
+// ==============================
+// 🔹 FUNGSI HITUNG JARAK
+// ==============================
+function getDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371e3;
+  const toRad = x => x * Math.PI / 180;
+
+  const φ1 = toRad(lat1);
+  const φ2 = toRad(lat2);
+  const Δφ = toRad(lat2 - lat1);
+  const Δλ = toRad(lon2 - lon1);
+
+  const a =
+    Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+    Math.cos(φ1) * Math.cos(φ2) *
+    Math.sin(Δλ/2) * Math.sin(Δλ/2);
+
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+  return R * c;
+}
+
+// ==============================
+// 🔹 FUNGSI ABSEN
+// ==============================
+function absen() {
+
+  const status = document.getElementById("status");
+  const detail = document.getElementById("detail");
+
+  if (!navigator.geolocation) {
+    status.innerHTML = "❌ Browser tidak mendukung GPS";
+    return;
+  }
+
+  status.innerHTML = "⏳ Mengambil lokasi...";
+  detail.innerHTML = "";
+
+  navigator.geolocation.getCurrentPosition(
+
+    // ======================
+    // SUCCESS
+    // ======================
+    (pos) => {
+
+      const userLat = pos.coords.latitude;
+      const userLng = pos.coords.longitude;
+      const accuracy = pos.coords.accuracy;
+
+      // Tampilkan info
+      detail.innerHTML =
+        "Akurasi: " + Math.round(accuracy) + " meter";
+
+      // ======================
+      // CEK AKURASI
+      // ======================
+      if (accuracy > 50) {
+        status.innerHTML = "⚠️ GPS kurang akurat, pindah ke luar ruangan";
+        return;
+      }
+
+      // ======================
+      // HITUNG JARAK
+      // ======================
+      const distance = getDistance(
+        userLat,
+        userLng,
+        schoolLat,
+        schoolLng
+      );
+
+      detail.innerHTML += "<br>Jarak: " + Math.round(distance) + " meter";
+
+      // ======================
+      // VALIDASI RADIUS
+      // ======================
+      if (distance <= radius) {
+        status.innerHTML = "✅ Absen berhasil (dalam area sekolah)";
+      } else {
+        status.innerHTML = "❌ Kamu di luar area sekolah";
+      }
+
+    },
+
+    // ======================
+    // ERROR
+    // ======================
+    (error) => {
+      switch(error.code) {
+        case error.PERMISSION_DENIED:
+          status.innerHTML = "❌ Izin lokasi ditolak";
+          break;
+        case error.POSITION_UNAVAILABLE:
+          status.innerHTML = "❌ Lokasi tidak tersedia";
+          break;
+        case error.TIMEOUT:
+          status.innerHTML = "❌ Timeout, coba lagi";
+          break;
+        default:
+          status.innerHTML = "❌ Error tidak diketahui";
+      }
+    },
+
+    // ======================
+    // OPTIONS
+    // ======================
+    {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 0
+    }
+
+  );
+}
+
+</script>
+
+</body>
+</html>
